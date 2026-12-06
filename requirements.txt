@@ -1,0 +1,9 @@
+streamlit==1.66.1
+numpy==1.26.4
+pandas==2.2.3
+pyarrow==23.0.1
+mediapipe==0.10.35
+opencv-contrib-python==4.11.0.86
+matplotlib==3.11.2
+soundfile==0.14.0
+imageio-ffmpeg==0.8.1
