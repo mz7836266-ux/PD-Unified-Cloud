@@ -1,4 +1,4 @@
-"""PD Blink Lab V0.3.1 — 上传视频 + 自动分析 + 同一界面人工复核。
+"""PD Blink Lab V0.3.2 — 上传视频 + 自动分析 + 同一界面人工复核。
 
 启动后为空，不预置视频、不自动分析。上传本地视频后手动点击分析，
 再对 confirmed / review_only 候选逐条复核，标注独立保存。
@@ -257,7 +257,7 @@ def _start_analysis(upload, params: dict | None = None, protocol_self_report=Fal
     out = DATA_ROOT / recording_id
     out.mkdir(parents=True, exist_ok=True)
     p = {**DEFAULT_PARAMS, **dict(params or {})}
-    with st.spinner("Face Pass + V0.3.1 分析中…"):
+    with st.spinner("Face Pass + V0.3.2 分析中…"):
         face, frames, events, summary = analyze_video_v031(path, params=p)
     summary.update(protocol_id=PROTOCOL, protocol_self_report=bool(protocol_self_report), blink_context=dict(blink_context or {}))
     frames.to_csv(out / "frame_features.csv", index=False, encoding="utf-8-sig")
@@ -280,7 +280,7 @@ def _start_analysis(upload, params: dict | None = None, protocol_self_report=Fal
 
 
 def _render_detection_params() -> dict:
-    """侧边栏参数面板：V0.2.2 全部检测参数 + V0.3.1 确认/复核层。
+    """侧边栏参数面板：V0.2.2 全部检测参数 + V0.3.2 确认/复核层。
 
     控件 key 固定为 ``param_<key>``，首次打开用 DEFAULT_PARAMS 初始化；
     修改后由“开始分析”或“应用参数重新检测”统一取当前值。
@@ -297,8 +297,8 @@ def _render_detection_params() -> dict:
     with st.sidebar:
         st.header("分析参数")
         st.caption(
-            "V0.2.2 峰值/基线/完整-部分参数 + V0.3.1 确认/复核层。"
-            "控件范围沿用 V0.2.2，默认值保持 V0.3.1 当前口径；"
+            "V0.2.2 峰值/基线/完整-部分参数 + V0.3.2 确认/复核层。"
+            "控件范围沿用 V0.2.2，默认值保持 V0.3.2 当前口径；"
             "参数是工程阈值，不是临床标准，修改后需重新检测。"
         )
         with st.expander("V0.2.2 检测参数（峰值 / 基线 / 完整-部分）", expanded=False):
@@ -370,10 +370,10 @@ def _render_detection_params() -> dict:
             st.slider(
                 "结束确认帧数", 1, 4, step=1,
                 key="param_release_frames",
-                help="V0.3.1 使用峰值分割，该参数主要保留给 V0.2.2 状态机；峰值模式下不改变事件。",
+                help="V0.3.2 使用峰值分割，该参数主要保留给 V0.2.2 状态机；峰值模式下不改变事件。",
             )
 
-        with st.expander("V0.3.1 确认 / 复核层", expanded=False):
+        with st.expander("V0.3.2 确认 / 复核层", expanded=False):
             st.slider(
                 "确认 EAR 降幅", 0.00, 0.30, step=0.005,
                 key="param_confirm_ear_drop", format="%.3f",
@@ -422,7 +422,7 @@ UPLOAD_DIR = DATA_ROOT / "uploads"
 REVIEW_DIR = DATA_ROOT / "reviews"
 CLIP_DIR = REVIEW_DIR / "clips"
 st.title("👁️ PD Blink Lab — 上传视频 + 人工复核")
-st.caption("瞬目 V0.3.1 · V0.2.2 全部检测参数可调｜上传视频 → Face Pass → 候选 → 人工逐条复核｜研究原型，不诊断 PD")
+st.caption("瞬目 V0.3.2 · V0.2.2 全部检测参数可调｜上传视频 → Face Pass → 候选 → 人工逐条复核｜研究原型，不诊断 PD")
 st.warning(
     "自动候选不是临床结论。请完整观看整段视频，补录漏检，逐条给出明确标签后，"
     "才计算 Recall/PPV/F1；未复核事件不会自动算作正确。"
@@ -604,8 +604,8 @@ if current is not None:
     a4.metric("持续时间", f"{float(current.get('auto_duration_sec') or 0):.3f}s"
               if current.get("auto_duration_sec") is not None else "—")
     status = "人工补录" if current["event_id"].startswith("M") else (
-        "V0.3.1 confirmed" if current.get("auto_label", "").startswith(("完整", "部分"))
-        else "V0.3.1 review_only"
+        "V0.3.2 confirmed" if current.get("auto_label", "").startswith(("完整", "部分"))
+        else "V0.3.2 review_only"
     )
     a5.metric("来源", status)
 

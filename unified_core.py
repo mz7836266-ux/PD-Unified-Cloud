@@ -132,6 +132,7 @@ def run_voice(
     trims: dict[str, tuple[float, float]] | None = None,
     params: AnalysisParams | None = None,
     data_root: Path | None = None,
+    reading_text_status: str = 'unknown',
 ) -> tuple[list, dict[str, str]]:
     """逐任务分析语音；返回 (results, errors)。"""
     if not subject.get("subject_id"):
@@ -155,6 +156,7 @@ def run_voice(
                 audio,
                 task,
                 expected_syllables=READING_SYLLABLES if task == "reading" else None,
+                reading_text_status=reading_text_status,
                 params=params,
                 session=session,
                 trial=None,
@@ -179,7 +181,7 @@ _KEY_VOICE_FIELDS = [
     "vowel_f0_median_hz", "vowel_jitter_local_pct", "vowel_shimmer_local_pct", "vowel_hnr_db",
     "vowel_o_f0_median_hz", "vowel_o_jitter_local_pct", "vowel_o_shimmer_local_pct", "vowel_o_hnr_db",
     "vowel_i_f0_median_hz", "vowel_i_jitter_local_pct", "vowel_i_shimmer_local_pct", "vowel_i_hnr_db",
-    "reading_reading_rate_syl_per_s", "reading_articulation_rate_syl_per_s", "reading_pause_ratio",
+    "reading_reading_text_status", "reading_reading_rate_eligible", "reading_reading_rate_syl_per_s", "reading_articulation_rate_syl_per_s", "reading_pause_ratio",
     "reading_f0_sd_st", "reading_intensity_sd_db",
     "ddk_ddk_rate_syl_per_s", "ddk_ddk_isi_cv_pct", "ddk_ddk_amplitude_cv_pct",
     "mpt_mpt_s", "mpt_intensity_slope_db_per_s",
@@ -209,7 +211,7 @@ def combined_summary_row(analysis: dict | None, voice_records: list, subject: di
         "blink_reviewed_f1": "",
     }
     # Stable columns even if no blink was collected.
-    for key in ('detector_version','effective_observation_sec','duration_sec','valid_observation_ratio','effective_fps','timestamp_source','auto_rate_usable','confirmed_partial_fraction','mean_event_duration_sec','median_event_duration_sec','event_duration_cv_pct','mean_peak_closure_fraction','median_peak_closure_fraction','valid_ibi_count','mean_ibi_sec','median_ibi_sec','ibi_cv_pct','quality_flags','blink_context','protocol_id','protocol_self_report','timing_protocol_candidate','review_complete','reviewed_total','reviewed_complete','reviewed_partial','reviewed_rate_per_min_full_video','reviewed_partial_fraction','reviewed_mean_duration_sec','reviewed_ibi_cv_pct','reviewed_valid_ibi_count','review_issue'):
+    for key in ('detector_version','effective_observation_sec','duration_sec','valid_observation_ratio','effective_fps','timestamp_source','auto_rate_usable','confirmed_partial_fraction','mean_event_duration_sec','median_event_duration_sec','event_duration_cv_pct','mean_peak_closure_fraction','median_peak_closure_fraction','valid_ibi_count','mean_ibi_sec','median_ibi_sec','ibi_cv_pct','quality_flags','blink_context','protocol_id','protocol_self_report','timing_protocol_candidate','review_complete','reviewed_total','reviewed_complete','reviewed_partial','reviewed_rate_per_min_full_video','reviewed_rate_per_min_effective','reviewed_comparable_count','reviewed_effective_observation_sec','reviewed_same_segment_ibi_n','reviewed_same_segment_ibi_cv_pct','reviewed_auto_eligible','computable','reviewed_partial_fraction','reviewed_mean_duration_sec','reviewed_ibi_cv_pct','reviewed_valid_ibi_count','review_issue'):
         row['blink_'+key] = None
     if analysis:
         summary = analysis.get("summary", {})

@@ -406,24 +406,26 @@ def tremor_index(
     """
     f0 = np.asarray(f0, dtype=np.float64)
     times = np.asarray(times, dtype=np.float64)
-    mask = np.asarray(mask, dtype=bool) & np.isfinite(f0)
+    mask = np.asarray(mask, dtype=bool) & np.isfinite(f0) & (f0>0) & np.isfinite(times)
     if mask.sum() < 20:
         return float("nan")
     idx = np.where(mask)[0]
     # 取最长连续段，避免把多次发声之间的跳变当成调制
-    runs = np.split(idx, np.where(np.diff(idx) > 2)[0] + 1)
+    runs = np.split(idx, np.where(np.diff(idx) > 1)[0] + 1)
     run = max(runs, key=len)
     if run.size < 20:
         return float("nan")
     values = f0[run]
     t = times[run]
+    if t[-1]-t[0]<2.0:
+        return float("nan")
     # 半音化并去线性趋势
     values = 12.0 * np.log2(values / np.median(values))
     coeffs = np.polyfit(t - t[0], values, 1)
     values = values - np.polyval(coeffs, t - t[0])
     n = values.size
     dt = float(np.median(np.diff(t))) if n > 1 else HOP_SEC
-    if dt <= 0:
+    if dt <= 0 or not np.allclose(np.diff(t), dt, rtol=.02, atol=1e-6):
         return float("nan")
     window = np.hanning(n)
     spectrum = np.fft.rfft(values * window)
@@ -431,7 +433,7 @@ def tremor_index(
     freqs = np.fft.rfftfreq(n, d=dt)
     total = float(np.sum(power[(freqs >= 0.5) & (freqs <= 12.0)]))
     band = float(np.sum(power[(freqs >= band_low) & (freqs <= band_high)]))
-    if total <= 0:
+    if total <= 1e-12:
         return float("nan")
     return band / total
 

@@ -371,6 +371,10 @@ def session_feature_row(
         row[f"{task}_flag_count"] = len(result.flags) if result else ""
         if result is not None:
             for key, value in result.metrics.items():
+                if task == "reading" and key in {
+                    "reading_rate_syl_per_s", "reading_rate_syl_per_min", "articulation_rate_syl_per_s"
+                } and not result.quality.get("reading_rate_eligible", False):
+                    value = None
                 row[f"{task}_{key}"] = value
     return row
 

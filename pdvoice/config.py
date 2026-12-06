@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "0.3.2"
+VERSION = "0.3.3"
 SOFTWARE_NAME = "PD Voice Lab"
 
 # ---------------------------------------------------------------- 路径

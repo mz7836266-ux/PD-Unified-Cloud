@@ -1,4 +1,4 @@
-"""Streamlit view helpers for Blink V0.3.1."""
+"""Streamlit view helpers for Blink V0.3.2."""
 from .blink_v031 import GUIDE, reviewed_summary
 
 FLAGS={'nonstandard_duration':'录像不是标准60秒','low_valid_observation_ratio':'有效观察时长不足90%','low_sampling_rate':'有效采样率低于25 Hz','tracking_or_timing_gaps':'存在追踪或帧时间间断','few_valid_intervals':'有效间隔少于3个，CV不报告','frame_count_timestamp_fallback':'时间戳来自帧号估算，非逐帧验证'}
@@ -15,7 +15,7 @@ def capture_context(st, prefix):
 
 def show_metrics(st, analysis, manual=False):
     s=analysis['summary']
-    st.markdown('**V0.3.1 瞬目量化及质量控制**')
+    st.markdown('**V0.3.2 瞬目量化及质量控制**')
     a,b,c=st.columns(3)
     a.metric('有效观察时长',_fmt(s.get('effective_observation_sec'),suffix=' s'))
     b.metric('有效观察比例',_fmt(s.get('valid_observation_ratio'),100,'%'))
@@ -46,4 +46,5 @@ def show_metrics(st, analysis, manual=False):
             a,b=st.columns(2)
             a.metric('人工事件平均时长',_fmt(r['reviewed_mean_duration_sec'],1000,' ms'))
             b.metric('人工瞬目间隔CV',_fmt(r['reviewed_ibi_cv_pct'],suffix='%'))
+            st.metric('同有效片段人工频率',_fmt(r['reviewed_rate_per_min_effective'],suffix=' 次/min'))
             st.caption('人工频率使用整段视频时长，包含人工可见但算法追踪失败的区间；与自动有效时长频率分母不同。')

@@ -358,6 +358,8 @@ def show_result_block(result, subject_info) -> None:
     if result.recorded_at:
         st.caption(f"保存时间：{_fmt_time(result.recorded_at)}")
     quality = result.quality
+    if result.task == "reading" and not quality.get("reading_rate_eligible"):
+        st.info("朗读与构音速率使用预期音节数。文本未核对、偏离或质控未通过时，仅保留描述值。")
 
     if not quality.get("ok", False):
         for item in quality.get("critical", []):
@@ -763,6 +765,9 @@ def _analyze_all(captures: dict[str, dict], force: bool = False) -> list[dict]:
             ).hexdigest()
         else:
             analysis_digest = file_digest
+        text_status = capture.get("reading_text_status", "unknown")
+        if task == "reading":
+            analysis_digest = hashlib.sha1(f"{analysis_digest}|reading:{text_status}".encode()).hexdigest()
         if not force and (task, analysis_digest) in known:
             outcomes.append({
                 "task": task, "status": "跳过",
@@ -782,6 +787,7 @@ def _analyze_all(captures: dict[str, dict], force: bool = False) -> list[dict]:
             result = analyse_audio(
                 audio, task,
                 expected_syllables=expected,
+                reading_text_status=text_status,
                 params=current_params(),
                 session=session,
                 trial=None,
@@ -936,6 +942,11 @@ with tab_collect:
     st.subheader(f"② 朗读固定段落（{READING_SYLLABLES} 字）")
     capture = _render_item("reading", compact=False)
     if capture:
+        capture["reading_text_status"] = st.selectbox(
+            "固定文本复核", ["unknown", "confirmed", "deviation"],
+            format_func={"unknown":"未核对", "confirmed":"已核对，完整且无漏读重读",
+                         "deviation":"存在漏读、重读或其他文本偏离"}.get,
+            key=_wk("reading_text_status_"+capture["file_digest"]))
         captures["reading"] = capture
 
     st.divider()

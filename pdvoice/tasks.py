@@ -569,6 +569,7 @@ def analyse_audio(
     trial: Optional[int] = None,
     recorded_at: Optional[str] = None,
     subject: Optional[dict] = None,
+    reading_text_status: str = 'unknown',
 ) -> AnalysisResult:
     """单段音频的任务分析入口。
 
@@ -588,6 +589,14 @@ def analyse_audio(
     result = analyser(db, times, track, cleaned, noise_floor, speech_level, peak_db, snr,
                       duration_s, clipping, params, expected_syllables)
     _apply_task_compliance(result)
+    result.quality['computable'] = True
+    if task == 'reading':
+        if reading_text_status not in {'unknown', 'confirmed', 'deviation'}:
+            raise VoiceAnalysisError('无效的朗读文本复核状态。')
+        result.quality['reading_text_status'] = reading_text_status
+        result.quality['reading_rate_eligible'] = bool(result.quality.get('ok') and reading_text_status == 'confirmed')
+        result.metrics['reading_rate_eligible'] = result.quality['reading_rate_eligible']
+        result.metrics['reading_text_status'] = reading_text_status
     result.source_name = audio.source_name
     result.session = str(session or "s1")
     result.trial = int(trial) if trial is not None else None

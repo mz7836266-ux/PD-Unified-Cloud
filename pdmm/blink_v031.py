@@ -7,7 +7,7 @@ import pandas as pd
 from . import blink_v030 as old
 from .review import CONFIRMED_COMPLETE, CONFIRMED_PARTIAL, metrics as review_metrics
 
-VERSION = '0.3.1'
+VERSION = '0.3.2'
 DEFAULT_PARAMS = old.DEFAULT_PARAMS.copy()
 PROTOCOL = 'natural_fixation_v1'
 GUIDE = ('先适应20秒（不录像），再正面录像60秒：自然注视固定的中性目标，正常眨眼、不说话、不读字、不刻意控制眨眼。'
@@ -115,7 +115,7 @@ def detect_blink_events_v031(frames, fps, params=None):
       'confirmed_rate_per_min':n/quality['effective_observation_sec']*60 if usable else None,'auto_rate_usable':bool(usable),
       'confirmed_partial_fraction':partial/n if n else None,'mean_event_duration_sec':dm,'median_event_duration_sec':dmed,'event_duration_cv_pct':dcv,
       'mean_peak_closure_fraction':am,'median_peak_closure_fraction':amed,'valid_ibi_count':len(intervals),'mean_ibi_sec':im,'median_ibi_sec':imed,'ibi_cv_pct':icv if len(intervals)>=3 else None,
-      'quality_flags':warnings,'timing_protocol_candidate':bool(usable and 58<=quality['duration_sec']<=62 and quality['valid_observation_ratio']>=.9),
+      'quality_flags':warnings,'computable':bool(usable),'timing_protocol_candidate':bool(usable and 58<=quality['duration_sec']<=62 and quality['valid_observation_ratio']>=.9),
       'interpretation_note':'仅自动确认候选；频率分母为有效观察时长。持续时间为事件首尾帧跨度，不是完全闭眼持续时间；幅度为EAR相对基线下降，不是物理眼睑闭合百分比。阈值为工程质控，不是诊断界值。'}
     return events,summary
 
@@ -139,7 +139,10 @@ def analyze_video_v031(video_path, params=None):
 def reviewed_summary(review, frames, summary):
     # Human-reviewed full video frequency uses full duration, unlike automatic rate.
     r=review_metrics(review); total=summary.get('duration_sec',0)
-    out={'review_complete':False,'reviewed_total':None,'reviewed_complete':None,'reviewed_partial':None,'reviewed_rate_per_min_full_video':None,'reviewed_partial_fraction':None,'reviewed_mean_duration_sec':None,'reviewed_ibi_cv_pct':None,'reviewed_valid_ibi_count':None,'review_issue':r.get('reason','')}
+    out={'reviewed_comparable_count':None,'reviewed_rate_per_min_effective':None,
+         'reviewed_effective_observation_sec':None,'reviewed_auto_eligible':False,
+         'reviewed_same_segment_ibi_cv_pct':None,'reviewed_same_segment_ibi_n':None,
+         'review_complete':False,'reviewed_total':None,'reviewed_complete':None,'reviewed_partial':None,'reviewed_rate_per_min_full_video':None,'reviewed_partial_fraction':None,'reviewed_mean_duration_sec':None,'reviewed_ibi_cv_pct':None,'reviewed_valid_ibi_count':None,'review_issue':r.get('reason','')}
     if not r['detection_complete']: return out
     rows=sorted([e for e in review['events']+review['missed_events'] if e['manual_label'] in (CONFIRMED_COMPLETE,CONFIRMED_PARTIAL)],key=lambda e:e['manual_start_sec'])
     prev_end=-1.; prev_start=None; intervals=[]; durations=[]
@@ -151,4 +154,25 @@ def reviewed_summary(review, frames, summary):
         prev_start=a;prev_end=b;durations.append(b-a)
     n=len(rows);part=sum(e['manual_label']==CONFIRMED_PARTIAL for e in rows);dm,_,_=_stats(durations);_,_,cv=_stats(intervals)
     out.update(review_complete=True,reviewed_total=n,reviewed_complete=n-part,reviewed_partial=part,reviewed_rate_per_min_full_video=n/total*60 if total>0 else None,reviewed_partial_fraction=part/n if n else None,reviewed_mean_duration_sec=dm,reviewed_ibi_cv_pct=cv if len(intervals)>=3 else None,reviewed_valid_ibi_count=len(intervals),review_issue='')
+    t, valid, segments, quality = observation(frames, summary.get('fps', 30))
+    # Segment containment uses the same timing and validity rules as the automatic detector.
+    mapped = [
+        (_event_segment(t, valid, segments, float(e['manual_start_sec']), float(e['manual_end_sec'])),
+         float(e['manual_start_sec']))
+        for e in rows
+    ]
+    comparable = sum(seg is not None for seg, _ in mapped)
+    same_segment_intervals = [
+        b-a for (left,a),(right,b) in zip(mapped,mapped[1:]) if left is not None and right == left
+    ]
+    effective = quality['effective_observation_sec']
+    usable = bool(summary.get('auto_rate_usable') and effective > 0)
+    out.update(reviewed_comparable_count=comparable,
+               reviewed_rate_per_min_effective=60*comparable/effective if usable else None,
+               reviewed_effective_observation_sec=effective,
+               reviewed_auto_eligible=bool(usable and summary.get('timing_protocol_candidate') and
+                                           summary.get('protocol_self_report')),
+               reviewed_same_segment_ibi_n=len(same_segment_intervals),
+               reviewed_same_segment_ibi_cv_pct=_stats(same_segment_intervals)[2]
+                   if len(same_segment_intervals)>=3 else None)
     return out

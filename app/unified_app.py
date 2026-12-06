@@ -2,7 +2,7 @@
 
 多页结构：
 - 本页：统一上传、自动分析、合并导出；
-- pages/2_瞬目人工复核.py：原 V0.3.1 瞬目复核页（参数、事件片段、时间轴）；
+- pages/2_瞬目人工复核.py：原 V0.3.2 瞬目复核页（参数、事件片段、时间轴）；
 - pages/3_语音分析与汇总.py：原语音 V0.3.2 页（录音/上传、裁剪、汇总）。
 
 云端开发测试版：文件上传至服务器，结果保存在当前会话的独立临时目录。
@@ -111,7 +111,7 @@ tab_collect, tab_export = st.tabs(["① 一次上传与自动分析", "② 合�
 with tab_collect:
     st.subheader("A. 瞬目视频")
     st.caption(
-        "上传受试者静息/自然状态的人脸视频。程序跑 Face Pass + Blink V0.3.1 自动检测；"
+        "上传受试者静息/自然状态的人脸视频。程序跑 Face Pass + Blink V0.3.2 自动检测；"
         "需要逐条人工复核时，进入“瞬目人工复核”分页。"
     )
     st.info(GUIDE)
@@ -125,7 +125,7 @@ with tab_collect:
     if blink_upload is not None:
         if st.button("分析瞬目视频", type="primary", key="main_blink_analyze"):
             try:
-                with st.spinner("Face Pass + Blink V0.3.1 分析中…"):
+                with st.spinner("Face Pass + Blink V0.3.2 分析中…"):
                     analysis = run_blink(
                         blink_upload.getvalue(),
                         blink_upload.name,
@@ -219,13 +219,19 @@ with tab_collect:
     voice_box("ddk")
     voice_box("mpt")
 
+    reading_text_status = "unknown"
+    if "reading" in uploaded_voice:
+        reading_text_status = st.selectbox(
+            "固定文本复核", ["unknown", "confirmed", "deviation"],
+            format_func={"unknown":"未核对", "confirmed":"已核对，完整且无漏读重读",
+                         "deviation":"存在漏读、重读或其他文本偏离"}.get)
     if st.button("分析全部语音", type="primary", key="main_voice_analyze"):
         if not uploaded_voice:
             st.error("还没有上传任何语音文件。")
         else:
             try:
                 results, errors = run_voice(
-                    uploaded_voice, subject, session, trims=trims, data_root=cloud_root,
+                    uploaded_voice, subject, session, trims=trims, data_root=cloud_root, reading_text_status=reading_text_status,
                 )
                 for task, message in errors.items():
                     st.error(f"{TASKS[task].short_name}：{message}")
