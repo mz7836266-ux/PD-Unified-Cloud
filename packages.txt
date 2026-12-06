@@ -2,3 +2,5 @@ ffmpeg
 libsndfile1
 libgl1
 libglib2.0-0
+libgles2
+libegl1
